@@ -1,0 +1,34 @@
+# Nginx: subdomain legacy.chiltecko.com → app (cùng VPS với dcs.chiltecko.com)
+# Đặt vào /etc/nginx/sites-available/legacy.chiltecko.com rồi:
+#   sudo ln -s /etc/nginx/sites-available/legacy.chiltecko.com /etc/nginx/sites-enabled/
+#   sudo nginx -t && sudo systemctl reload nginx
+# Mặc định app chạy port 3003. Đổi nếu trong .env bạn đặt APP_PORT khác.
+
+server {
+    listen 80;
+    server_name legacy.chiltecko.com;
+    location / {
+        proxy_pass http://127.0.0.1:3003;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# SSL (sau khi có cert, vd certbot):
+# server {
+#     listen 443 ssl http2;
+#     server_name legacy.chiltecko.com;
+#     ssl_certificate /etc/letsencrypt/live/legacy.chiltecko.com/fullchain.pem;
+#     ssl_certificate_key /etc/letsencrypt/live/legacy.chiltecko.com/privkey.pem;
+#     location / {
+#         proxy_pass http://127.0.0.1:3003;
+#         proxy_http_version 1.1;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Real-IP $remote_addr;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+#     }
+# }

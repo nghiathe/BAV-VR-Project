@@ -1,0 +1,12 @@
+# Dependencies – use image-installed node_modules only
+**/node_modules
+**/npm-debug.log
+
+# Build outputs
+**/dist
+**/.git
+
+# Env and local files
+.env
+.env.local
+*.local

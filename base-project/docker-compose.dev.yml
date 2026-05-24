@@ -1,0 +1,49 @@
+# Dev: backend (NestJS) + postgres. Frontend chạy local: cd frontend && npm run dev
+# Chạy từ thư mục base-project: docker compose -f docker-compose.dev.yml up
+#
+# Lưu ý: Dữ liệu DB nằm ở volume pgdata_dev. KHÔNG dùng "docker compose down -v"
+# (option -v xóa volume = mất hết dữ liệu). Chỉ dùng "docker compose down" khi cần tắt.
+name: base-project
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: base-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: app_db
+    ports:
+      - "5434:5432"
+    volumes:
+      # Volume có tên: dữ liệu giữ khi rebuild/restart. Tránh "down -v" để không mất data.
+      - pgdata_dev:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-dev
+    container_name: base-server
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: "postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/app_db"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-secret-min-32-chars}
+      JWT_ACCESS_EXPIRES_IN: 1h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      NODE_ENV: development
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/server:/app
+      - /app/node_modules
+    command: sh -c "npx prisma generate --schema prisma/schema.prisma && npx prisma migrate deploy --schema prisma/schema.prisma && npx prisma db seed && npm run start:dev"
+
+volumes:
+  pgdata_dev:

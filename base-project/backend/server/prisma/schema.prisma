@@ -1,0 +1,181 @@
+// Base project – minimal schema. Add your models and run: npx prisma migrate dev --name your_change
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../generated/prisma"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String           @unique
+  passwordHash  String?          @map("password_hash")
+  displayName   String?          @map("display_name")
+  status        String           @default("ACTIVE")
+  emailVerified Boolean          @default(false) @map("email_verified")
+  verificationToken   String?    @map("verification_token")
+  verificationTokenExpires DateTime? @map("verification_token_expires") @db.Timestamptz(6)
+  googleId      String?          @unique @map("google_id")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  refreshTokens RefreshToken[]
+  roles         UserRole[]
+  posts         Post[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model Role {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String     @unique
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  users     UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?    @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Post {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title     String
+  content   String?  @db.Text
+  authorId  String   @map("author_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("posts")
+}
+
+enum ResourceType {
+  LINK
+  IMAGE
+  VIDEO
+  GRID
+}
+
+enum HotspotActionType {
+  SCENE
+  RESOURCE_GRID
+}
+
+model VirtualRoom {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String      @unique
+  description String?     @db.Text
+  isPublished Boolean     @default(true) @map("is_published")
+  isMain      Boolean     @default(false) @map("is_main")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  scenes      Scene[]
+  pageViews   PageView[]
+
+  @@map("virtual_rooms")
+}
+
+model Scene {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  virtualRoomId String     @map("virtual_room_id") @db.Uuid
+  name          String
+  imageUrl      String     @map("image_url")
+  sortOrder     Int        @default(0) @map("sort_order")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  virtualRoom   VirtualRoom @relation(fields: [virtualRoomId], references: [id], onDelete: Cascade)
+  hotspots      Hotspot[]
+  targetHotspots Hotspot[] @relation("HotspotTargetScene")
+
+  @@map("scenes")
+}
+
+model Hotspot {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sceneId        String            @map("scene_id") @db.Uuid
+  yaw            Float
+  pitch          Float
+  xPercent       Float?            @map("x_percent")
+  yPercent       Float?            @map("y_percent")
+  label          String?           @db.Text
+  actionType     HotspotActionType @default(SCENE) @map("action_type")
+  arrowDirection String?           @map("arrow_direction") @db.VarChar(10)
+  resourceId     String?           @map("resource_id") @db.Uuid
+  targetSceneId  String?           @map("target_scene_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  scene          Scene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  resource       Resource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  targetScene    Scene?   @relation("HotspotTargetScene", fields: [targetSceneId], references: [id], onDelete: SetNull)
+
+  @@map("hotspots")
+}
+
+model Resource {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type        ResourceType
+  url         String       @default("")
+  title       String?      @db.Text
+  description String?     @db.Text
+  metadata    Json?        // For GRID: { "items": [{ "resourceId": "uuid", "title": "..." }] }
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  hotspots    Hotspot[]
+
+  @@map("resources")
+}
+
+model PageView {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  path           String       @db.VarChar(512)
+  virtualRoomId  String?      @map("virtual_room_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  virtualRoom    VirtualRoom? @relation(fields: [virtualRoomId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([virtualRoomId])
+  @@map("page_views")
+}
