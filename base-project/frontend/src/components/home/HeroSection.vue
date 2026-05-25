@@ -4,7 +4,7 @@
     aria-label="Phòng Truyền Thống Ảo – Học viện Ngân hàng">
     <div class="hero-bg-image absolute inset-0 overflow-hidden">
       <div ref="heroBgParallaxRef" class="hero-bg-parallax absolute inset-0 w-full h-[120%] top-0 left-0">
-        <img ref="heroBgImg" src="/banking.jpg" alt="" class="hero-bg-img w-full h-full object-cover object-center"
+        <img ref="heroBgImg" src="/banking1.jpg" alt="" class="hero-bg-img w-full h-full object-cover object-center"
           fetchpriority="high" />
       </div>
       <div class="hero-bg-overlay absolute inset-0 pointer-events-none" aria-hidden="true" />
