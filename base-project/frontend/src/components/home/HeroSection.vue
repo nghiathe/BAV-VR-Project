@@ -1,7 +1,7 @@
 <template>
   <section ref="heroSectionRef"
     class="hero-section hero-lumea relative flex flex-col min-h-screen w-full overflow-hidden"
-    aria-label="Phòng Truyền Thống Ảo – Học viện Ngân hàng">
+    aria-label="Phòng Truyền Thống Ảo Và Chỉ dẫn khuôn viên – Học viện Ngân hàng">
     <div class="hero-bg-image absolute inset-0 overflow-hidden">
       <div ref="heroBgParallaxRef" class="hero-bg-parallax absolute inset-0 w-full h-[120%] top-0 left-0">
         <img ref="heroBgImg" src="/banking1.jpg" alt="" class="hero-bg-img w-full h-full object-cover object-center"
@@ -76,7 +76,7 @@
             <line x1="2" y1="12" x2="22" y2="12" />
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
-          <span>Trang web liên kết</span>
+          <span>Phầm mềm chỉ dẫn khuôn viên</span>
         </a>
       </div>
       <!-- 3. Description (hierarchy 4) -->
