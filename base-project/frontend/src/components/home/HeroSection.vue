@@ -64,6 +64,20 @@
           <span>{{ loading ? $t('home.loading') : $t('home.heroCta') }}</span>
           <span v-if="defaultRoomId && !loading" aria-hidden="true">→</span>
         </button>
+        <a
+          href="https://dalotduong1234.netlify.app/pages/ban-do/tim-duong.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hero-pill hero-pill-outline inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+          style="font-family: 'Instrument Sans', sans-serif"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span>Trang web liên kết</span>
+        </a>
       </div>
       <!-- 3. Description (hierarchy 4) -->
       <p class="hero-description-lumea text-base sm:text-lg max-w-lg text-center mt-7 opacity-95"
@@ -246,6 +260,21 @@ function onEnterRoom() {
   background: rgba(61, 50, 40, 0.95);
   color: #fff;
   border-color: rgba(201, 162, 39, 0.6);
+}
+
+.hero-pill-outline {
+  background: transparent;
+  color: #f5f0e6;
+  border: 1.5px solid rgba(201, 162, 39, 0.55);
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hero-pill-outline:hover {
+  background: rgba(201, 162, 39, 0.15);
+  border-color: rgba(201, 162, 39, 0.85);
+  color: #f5d76e;
+  transform: translateY(-1px);
 }
 
 .hero-pill-primary {

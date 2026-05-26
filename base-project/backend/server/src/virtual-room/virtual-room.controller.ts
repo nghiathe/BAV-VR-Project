@@ -248,9 +248,9 @@ export class VirtualRoomController {
     const filepath = path.join(uploadDir, filename);
 
     if (isImage) {
-      const maxDimension = 4096;
+      const maxDimension = 8192;
       const previewMaxDimension = 1024;
-      const webpQuality = 82;
+      const webpQuality = 88;
       const webpPreviewQuality = 75;
       const baseName = path.parse(filename).name;
       try {

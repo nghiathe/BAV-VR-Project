@@ -8,7 +8,7 @@ import { getAssetUrl } from "@/api/apiBase.js";
 import { useTooltipStore } from "@/store/tooltipStore.js";
 import { preloadNextLikelyScenes } from "@/composables/usePreloadSceneImages.js";
 
-const GEOMETRY_WIDTH = 4000;
+const GEOMETRY_WIDTH = 8000;
 const MAX_FRAMES = 60;
 
 /** Chuyển xPercent/yPercent (0–100) sang yaw/pitch (radian). */
