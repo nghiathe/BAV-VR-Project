@@ -169,6 +169,9 @@ export class VirtualRoomService {
         name: dto.name,
         imageUrl: dto.imageUrl,
         sortOrder: dto.sortOrder ?? 0,
+        initialYaw: dto.initialYaw ?? 0,
+        initialPitch: dto.initialPitch ?? 0,
+        initialFov: dto.initialFov ?? 60,
       },
     });
   }
@@ -182,6 +185,9 @@ export class VirtualRoomService {
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.imageUrl !== undefined && { imageUrl: dto.imageUrl }),
         ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+        ...(dto.initialYaw !== undefined && { initialYaw: dto.initialYaw }),
+        ...(dto.initialPitch !== undefined && { initialPitch: dto.initialPitch }),
+        ...(dto.initialFov !== undefined && { initialFov: dto.initialFov }),
         updatedAt: new Date(),
       },
     });

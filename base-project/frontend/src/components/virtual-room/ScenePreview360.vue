@@ -215,6 +215,23 @@ onMounted(() => {
 });
 
 onUnmounted(destroyViewer);
+
+/** Lấy góc nhìn hiện tại từ viewer (yaw/pitch/fov theo độ). */
+function getCurrentView() {
+  const vw = viewer.value;
+  if (!vw || typeof vw.view !== "function") return null;
+  try {
+    const v = vw.view();
+    const rad = 180 / Math.PI;
+    return {
+      yaw:   Math.round(v.yaw()   * rad * 10) / 10,
+      pitch: Math.round(v.pitch() * rad * 10) / 10,
+      fov:   Math.round(v.fov()   * rad * 10) / 10,
+    };
+  } catch (_) { return null; }
+}
+
+defineExpose({ getCurrentView });
 </script>
 
 <style scoped>

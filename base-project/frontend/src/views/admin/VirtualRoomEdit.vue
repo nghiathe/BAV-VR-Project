@@ -146,11 +146,45 @@
                 <div class="mb-3">
                   <p class="text-xs text-gray-500 dark:text-slate-400 mb-2">{{ $t("admin.placeHotspotOn360") || "Xoay đến vị trí muốn đặt, rồi click." }}</p>
                   <div class="rounded-xl overflow-hidden shadow-lg ring-1 ring-black/5">
-                    <ScenePreview360 :image-url="getAssetUrl(primaryScene.imageUrl)" :height="380" :selectable="true"
+                    <ScenePreview360 ref="scenePreview360Ref" :image-url="getAssetUrl(primaryScene.imageUrl)" :height="380" :selectable="true"
                       :hotspots="primaryScene.hotspots || []"
                       :click-hint="$t('admin.rotateThenClickToPlace') || 'Xoay rồi click để đặt hotspot'"
                       @select="onHotspotPositionFrom360" />
                   </div>
+                </div>
+
+                <!-- Initial View -->
+                <div class="mb-3 p-3 rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <h4 class="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                      <i class="fas fa-eye text-blue-500"></i>
+                      Góc nhìn ban đầu
+                    </h4>
+                    <button type="button"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                      @click="captureCurrentView">
+                      <i class="fas fa-camera"></i>
+                      Lấy góc hiện tại
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-3">
+                    <label class="flex flex-col gap-1 min-w-[80px]">
+                      <span class="text-xs text-gray-500 dark:text-slate-400">Yaw (°)</span>
+                      <input type="number" v-model.number="initialViewForm.yaw" min="-180" max="180" step="0.1"
+                        class="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                    </label>
+                    <label class="flex flex-col gap-1 min-w-[80px]">
+                      <span class="text-xs text-gray-500 dark:text-slate-400">Pitch (°)</span>
+                      <input type="number" v-model.number="initialViewForm.pitch" min="-90" max="90" step="0.1"
+                        class="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                    </label>
+                    <label class="flex flex-col gap-1 min-w-[80px]">
+                      <span class="text-xs text-gray-500 dark:text-slate-400">FOV (°)</span>
+                      <input type="number" v-model.number="initialViewForm.fov" min="30" max="120" step="1"
+                        class="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                    </label>
+                  </div>
+                  <p class="text-xs text-gray-400 dark:text-slate-500 mt-2">Xoay đến góc muốn hiển thị đầu tiên → bấm "Lấy góc hiện tại" → Lưu phòng.</p>
                 </div>
 
                 <div id="section-hotspots" class="border-t border-gray-200 dark:border-slate-600 pt-3 scroll-mt-4">
@@ -687,6 +721,8 @@ const messageText = ref("");
 const messageUseToast = ref(false);
 const sceneFileInputRef = ref(null);
 const resourceFileRef = ref(null);
+const scenePreview360Ref = ref(null);
+const initialViewForm = ref({ yaw: 0, pitch: 0, fov: 60 });
 
 /** Max file size for upload (must match backend virtual-room upload limit). */
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50MB
@@ -1058,6 +1094,12 @@ function onHotspotPositionFrom360({ yaw, pitch }) {
   openHotspotModal(yaw, pitch, xPercent, yPercent);
 }
 
+function captureCurrentView() {
+  const view = scenePreview360Ref.value?.getCurrentView();
+  if (!view) return;
+  initialViewForm.value = { yaw: view.yaw, pitch: view.pitch, fov: view.fov };
+}
+
 function clearSceneImageUrl() {
   sceneForm.value.imageUrl = "";
 }
@@ -1200,6 +1242,11 @@ async function load(opts = {}) {
     };
     const scene = room.value.scenes?.[0];
     sceneForm.value.imageUrl = scene?.imageUrl ?? "";
+    initialViewForm.value = {
+      yaw:   scene?.initialYaw   ?? 0,
+      pitch: scene?.initialPitch ?? 0,
+      fov:   scene?.initialFov   ?? 60,
+    };
     newHotspot.value = { label: "", resourceId: "", yaw: 0, pitch: 0, xPercent: null, yPercent: null };
     loadResourcesPage(false);
   } catch (e) {
@@ -1255,6 +1302,9 @@ async function saveAll() {
           name: scene.name,
           imageUrl: sceneImageUrl,
           sortOrder: scene.sortOrder ?? 0,
+          initialYaw:   initialViewForm.value.yaw,
+          initialPitch: initialViewForm.value.pitch,
+          initialFov:   initialViewForm.value.fov,
         });
       } else if (!scene && sceneForm.value.imageUrl?.trim()) {
         await virtualRoomApi.createScene({
@@ -1262,6 +1312,9 @@ async function saveAll() {
           name: roomForm.value.name?.trim() || room.value?.name || "Scene",
           imageUrl: sceneForm.value.imageUrl.trim(),
           sortOrder: 0,
+          initialYaw:   initialViewForm.value.yaw,
+          initialPitch: initialViewForm.value.pitch,
+          initialFov:   initialViewForm.value.fov,
         });
       }
       await load();

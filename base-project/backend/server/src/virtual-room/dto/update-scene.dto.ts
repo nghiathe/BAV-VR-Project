@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsInt, IsNumber, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class UpdateSceneDto {
   @IsOptional()
@@ -14,4 +14,16 @@ export class UpdateSceneDto {
   @IsOptional()
   @IsInt()
   sortOrder?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialYaw?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialPitch?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialFov?: number;
 }

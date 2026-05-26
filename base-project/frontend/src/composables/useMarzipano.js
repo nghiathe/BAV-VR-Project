@@ -118,7 +118,11 @@ export function useMarzipano(containerRef, options = {}) {
     const imageUrl = getAssetUrlOption(sceneData.imageUrl || "");
     const source = ImageUrlSource.fromString(imageUrl);
     const geometry = new EquirectGeometry([{ width: GEOMETRY_WIDTH }]);
-    const view = new RectilinearView({ yaw: 0, pitch: 0, fov: Math.PI / 3 }, limiter);
+    const deg = Math.PI / 180;
+    const initialYaw   = (sceneData.initialYaw   ?? 0)  * deg;
+    const initialPitch = (sceneData.initialPitch  ?? 0)  * deg;
+    const initialFov   = (sceneData.initialFov    ?? 60) * deg;
+    const view = new RectilinearView({ yaw: initialYaw, pitch: initialPitch, fov: initialFov }, limiter);
     const scene = viewer.createScene({
       source,
       geometry,

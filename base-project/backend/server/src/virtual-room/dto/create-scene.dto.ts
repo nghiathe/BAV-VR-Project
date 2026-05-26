@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import { IsInt, IsNumber, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 export class CreateSceneDto {
   @IsUUID()
@@ -15,4 +15,16 @@ export class CreateSceneDto {
   @IsOptional()
   @IsInt()
   sortOrder?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialYaw?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialPitch?: number;
+
+  @IsOptional()
+  @IsNumber()
+  initialFov?: number;
 }
