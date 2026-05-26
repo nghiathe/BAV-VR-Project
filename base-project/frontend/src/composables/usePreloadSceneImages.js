@@ -24,13 +24,10 @@ function preloadImage(url) {
   img.src = url;
 }
 
-/** Từ imageUrl full (vd /uploads/xxx.webp) suy ra URL preview (xxx-preview.webp) nếu backend có tạo. */
+/** Từ imageUrl gốc suy ra URL preview (xxx-preview.webp) nếu backend có tạo. */
 export function getPreviewUrl(imageUrl) {
   if (!imageUrl || typeof imageUrl !== "string") return null;
-  if (imageUrl.endsWith(".webp")) {
-    return imageUrl.replace(/\.webp$/i, "-preview.webp");
-  }
-  return null;
+  return imageUrl.replace(/\.(jpe?g|png|gif|webp)$/i, "-preview.webp");
 }
 
 /**

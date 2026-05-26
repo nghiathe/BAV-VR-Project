@@ -248,20 +248,13 @@ export class VirtualRoomController {
     const filepath = path.join(uploadDir, filename);
 
     if (isImage) {
-      const maxDimension = 8192;
       const previewMaxDimension = 1024;
-      const webpQuality = 88;
       const webpPreviewQuality = 75;
       const baseName = path.parse(filename).name;
       try {
-        const mainBuffer = await sharp(file.buffer)
-          .rotate()
-          .resize(maxDimension, maxDimension, {
-            fit: "inside",
-            withoutEnlargement: true,
-          })
-          .webp({ quality: webpQuality })
-          .toBuffer();
+        // Giữ nguyên file gốc — không nén lại để tránh mất chất lượng ảnh 360°
+        await fs.writeFile(filepath, file.buffer);
+        // Chỉ dùng Sharp để tạo preview thumbnail
         const previewBuffer = await sharp(file.buffer)
           .rotate()
           .resize(previewMaxDimension, previewMaxDimension, {
@@ -270,13 +263,10 @@ export class VirtualRoomController {
           })
           .webp({ quality: webpPreviewQuality })
           .toBuffer();
-        const mainPath = path.join(uploadDir, `${baseName}.webp`);
         const previewPath = path.join(uploadDir, `${baseName}-preview.webp`);
-        await fs.writeFile(mainPath, mainBuffer);
         await fs.writeFile(previewPath, previewBuffer);
-        return { path: `/uploads/${baseName}.webp` };
+        return { path: `/uploads/${filename}` };
       } catch {
-        // Sharp lỗi: giữ file gốc (jpg/png/…) — path phải khớp filename, không được rơi xuống return .webp
         await fs.writeFile(filepath, file.buffer);
         return { path: `/uploads/${filename}` };
       }
