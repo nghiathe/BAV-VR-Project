@@ -65,7 +65,7 @@
           <span v-if="defaultRoomId && !loading" aria-hidden="true">→</span>
         </button>
         <a
-          href="https://dalotduong1234.netlify.app/pages/ban-do/tim-duong.html"
+          href="https://maphvnh.netlify.app/frontend/pages/ban-do/tim-duong.html"
           target="_blank"
           rel="noopener noreferrer"
           class="hero-pill hero-pill-outline inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
