@@ -1,7 +1,7 @@
 <template>
   <section ref="heroSectionRef"
     class="hero-section hero-lumea relative flex flex-col min-h-screen w-full overflow-hidden"
-    aria-label="Phòng Truyền Thống Ảo Và Chỉ dẫn khuôn viên – Học viện Ngân hàng">
+    :aria-label="$t('home.heroSectionAriaLabel')">
     <div class="hero-bg-image absolute inset-0 overflow-hidden">
       <div ref="heroBgParallaxRef" class="hero-bg-parallax absolute inset-0 w-full h-[120%] top-0 left-0">
         <img ref="heroBgImg" src="/banking1.jpg" alt="" class="hero-bg-img w-full h-full object-cover object-center"
@@ -15,7 +15,7 @@
     <header
       class="hero-header absolute top-0 left-0 right-0 z-20 flex items-center justify-start px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <div class="hero-header-logo flex">
-        <img :src="heroLogoUrl" alt="Học viện Ngân hàng"
+        <img :src="heroLogoUrl" :alt="$t('home.logoAlt')"
           class="hero-header-logo-img h-12 sm:h-16 md:h-20 lg:h-24 w-auto object-contain" width="200" height="96" />
       </div>
     </header>
@@ -38,17 +38,17 @@
         <h1
           class="hero-headline hero-headline-gold relative z-10 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[52px] font-bold leading-tight tracking-tight uppercase text-center"
           style="font-family: 'Instrument Sans', sans-serif; letter-spacing: -0.02em">
-          <span class="block hero-headline-line1">
+          <span class="flex justify-center hero-headline-line1">
             <span v-for="(char, i) in line1Chars" :key="'l1-' + i"
-              :class="['hero-reveal-char inline-block', revealed1[i] && 'hero-reveal-char--visible']"
+              :class="['hero-reveal-char', revealed1[i] && 'hero-reveal-char--visible']"
               :style="{ transitionDelay: (i * 48) + 'ms' }">
               <template v-if="char === ' '">&nbsp;</template>
               <template v-else>{{ char }}</template>
             </span>
           </span>
-          <span class="block mt-0.5 overflow-hidden hero-headline-line2">
+          <span class="flex justify-center mt-0.5 hero-headline-line2">
             <span v-for="(char, i) in line2Chars" :key="'l2-' + i"
-              :class="['hero-reveal-char inline-block', revealed2[i] && 'hero-reveal-char--visible']"
+              :class="['hero-reveal-char', revealed2[i] && 'hero-reveal-char--visible']"
               :style="{ transitionDelay: (line1Chars.length * 48 + 180 + i * 42) + 'ms' }">
               <template v-if="char === ' '">&nbsp;</template>
               <template v-else>{{ char }}</template>
@@ -76,7 +76,7 @@
             <line x1="2" y1="12" x2="22" y2="12" />
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
-          <span>Phầm mềm chỉ dẫn khuôn viên</span>
+          <span>{{ $t('home.campusGuideBtn') }}</span>
         </a>
       </div>
       <!-- 3. Description (hierarchy 4) -->
@@ -97,7 +97,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettings } from '@/composables/useSettings';
 import gsap from 'gsap';
@@ -112,11 +112,21 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   portalUrl: { type: String, default: 'https://www.hvnh.edu.vn/' },
 });
-const { t: $t } = useI18n();
+const { t: $t, locale } = useI18n();
 const { settings, loadFromStorage } = useSettings();
 
-const line1 = computed(() => (settings.value?.branding?.heroTitle?.trim() || $t('home.heroHeadline1')));
-const line2 = computed(() => (settings.value?.branding?.heroSubtitle?.trim() || $t('home.heroHeadline2')));
+// Settings heroTitle/heroSubtitle chỉ áp dụng khi locale là 'vi' (bản tiếng Việt tuỳ chỉnh).
+// Các locale khác luôn dùng $t() để đảm bảo song ngữ hoạt động đúng.
+const line1 = computed(() => {
+  const custom = settings.value?.branding?.heroTitle?.trim();
+  if (custom && locale.value === 'vi') return custom;
+  return $t('home.heroHeadline1');
+});
+const line2 = computed(() => {
+  const custom = settings.value?.branding?.heroSubtitle?.trim();
+  if (custom && locale.value === 'vi') return custom;
+  return $t('home.heroHeadline2');
+});
 const heroLogoUrl = computed(() => {
   const url = settings.value?.branding?.logoUrl?.trim();
   if (url) return url;
@@ -163,6 +173,10 @@ onMounted(() => {
   loadFromStorage();
   runReveal();
   nextTick(() => setupHeroBgParallaxFade());
+});
+
+watch(locale, () => {
+  runReveal();
 });
 
 function setupHeroBgParallaxFade() {
@@ -435,6 +449,7 @@ function onEnterRoom() {
 }
 
 .hero-reveal-char {
+  display: block;
   opacity: 0;
   transform: translateY(0.4em);
   transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);

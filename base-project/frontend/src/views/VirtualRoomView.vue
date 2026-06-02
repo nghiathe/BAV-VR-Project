@@ -3,10 +3,10 @@
     :class="embed ? 'min-h-0 h-full' : 'min-h-0 flex-1 h-full'">
     <header
       class="shrink-0 flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-600">
-      <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <h1 class="text-lg font-semibold text-gray-900 dark:text-white truncate mr-2">
         {{ room?.name || $t("virtualRoom.title") }}
       </h1>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <select v-if="room?.scenes?.length > 1" :value="currentSceneIndex"
           class="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm"
           @change="switchToScene(Number($event.target.value))">
@@ -14,6 +14,20 @@
             {{ s.name }}
           </option>
         </select>
+        <!-- Hotspot menu toggle button -->
+        <button
+          v-if="room?.scenes?.length"
+          type="button"
+          :title="$t('virtualRoom.hotspotMenuToggle')"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors"
+          :class="hotspotPanelVisible
+            ? 'bg-[#0c2340] text-[#e5c65c] border-[#c9a227]/60 dark:bg-[#0c2340] dark:text-[#e5c65c]'
+            : 'bg-transparent text-gray-600 dark:text-slate-400 border-gray-300 dark:border-slate-600 hover:text-gray-900 dark:hover:text-white hover:border-gray-400 dark:hover:border-slate-500'"
+          @click="hotspotPanelVisible = !hotspotPanelVisible"
+        >
+          <i class="fas fa-map-marker-alt text-xs"></i>
+          <span class="hidden sm:inline">{{ $t('virtualRoom.hotspotMenuToggle') }}</span>
+        </button>
         <!-- Có scene trước (đi bằng hotspot): Quay lại = về scene trước -->
         <button v-if="!hideBackLink && sceneStack.length > 0" type="button"
           class="px-3 py-2 text-sm text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
@@ -46,7 +60,7 @@
         class="marzipano-viewer-wrap absolute inset-0 w-full h-full min-w-0 min-h-0 overflow-visible" />
       <div v-if="panoramaLoadingHint"
         class="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-lg bg-black/70 text-white text-sm pointer-events-none">
-        {{ $t("virtualRoom.loadingPanorama") || "Đang tải ảnh 360°. File lớn có thể mất vài phút." }}
+        {{ $t("virtualRoom.loadingPanorama") }}
       </div>
       <ToolTip />
       <!-- Nút Quay lại neo góc trái trên scene khi đang ở scene thứ 2 (chuyển từ scene trước) -->
@@ -55,7 +69,7 @@
         <button type="button"
           class="viewer-back-btn pointer-events-auto px-4 py-2.5 rounded-lg bg-white/95 dark:bg-slate-800/95 text-gray-800 dark:text-slate-200 text-sm font-medium shadow-lg border-2 border-blue-500 dark:border-blue-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors animate-pulse-attract"
           @click="goBack">
-          <i class="fas fa-arrow-left mr-1.5"></i> {{ $t("virtualRoom.backToPrevious") || "Quay lại" }}
+          <i class="fas fa-arrow-left mr-1.5"></i> {{ $t("virtualRoom.backToPrevious") }}
         </button>
       </div>
       <!-- Go to hall khi không ở scene đầu -->
@@ -65,11 +79,11 @@
           <button type="button"
             class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium shadow-lg hover:bg-blue-700 transition-colors"
             @click="goToHall">
-            <i class="fas fa-home mr-1"></i> {{ $t("virtualRoom.goToHall") || "Về sảnh chính" }}
+            <i class="fas fa-home mr-1"></i> {{ $t("virtualRoom.goToHall") }}
           </button>
         </div>
       </div>
-      <LoadingOverlay v-if="loading" :show="true" :transparent="false" message="Loading..." />
+      <LoadingOverlay v-if="loading" :show="true" :transparent="false" :message="$t('virtualRoom.loading')" />
     </div>
 
     <ResourceModal :visible="resourceModalVisible" :resource="selectedResource" @close="resourceModalVisible = false" />
@@ -77,6 +91,15 @@
       :visible="resourceGridModalVisible"
       :resource="selectedGridResource"
       @close="resourceGridModalVisible = false"
+    />
+
+    <!-- Hotspot menu panel (slide-in from right) -->
+    <HotspotMenuPanel
+      :visible="hotspotPanelVisible"
+      :room="room"
+      :current-scene-index="currentSceneIndex"
+      @close="hotspotPanelVisible = false"
+      @navigate="onHotspotMenuNavigate"
     />
   </div>
 </template>
@@ -91,6 +114,7 @@ import LoadingOverlay from "@/components/common/LoadingOverlay.vue";
 import ToolTip from "@/components/common/ToolTip.vue";
 import ResourceModal from "@/components/virtual-room/ResourceModal.vue";
 import ResourceGridModal from "@/components/virtual-room/ResourceGridModal.vue";
+import HotspotMenuPanel from "@/components/virtual-room/HotspotMenuPanel.vue";
 
 const props = defineProps({
   /** When set, load this room instead of route.params.id (e.g. for homepage embed). */
@@ -113,6 +137,11 @@ const resourceModalVisible = ref(false);
 const selectedResource = ref(null);
 const resourceGridModalVisible = ref(false);
 const selectedGridResource = ref(null);
+const hotspotPanelVisible = ref(false);
+
+function onHotspotMenuNavigate({ sceneIndex }) {
+  switchToScene(sceneIndex);
+}
 
 function openResource(resource) {
   if (!resource) return;

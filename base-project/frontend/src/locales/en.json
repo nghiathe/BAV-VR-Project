@@ -66,7 +66,12 @@
     "branchSonTay": "Son Tay Defense & Security Education Center",
     "backToTop": "Back to top",
     "historyTitle": "History and development",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "campusGuideBtn": "Campus Guide",
+    "galleryPrev": "Previous slide",
+    "galleryNext": "Next slide",
+    "heroSectionAriaLabel": "Virtual Tradition Room & Campus Guide – Banking Academy of Vietnam",
+    "logoAlt": "Banking Academy of Vietnam"
   },
   "virtualRoom": {
     "title": "Virtual Room",
@@ -84,7 +89,18 @@
     "goToHall": "Go to main hall",
     "loadingPanorama": "Loading 360° image. Large files may take a minute.",
     "resourceGrid": "Resource grid",
-    "noDescription": "No detailed description."
+    "noDescription": "No detailed description.",
+    "loading": "Loading...",
+    "hotspotMenuTitle": "Points of Interest",
+    "hotspotMenuToggle": "Hotspot list",
+    "hotspotSearchPlaceholder": "Search hotspots...",
+    "hotspotNoResults": "No hotspots found for \"{query}\".",
+    "hotspotEmpty": "No hotspots in this room.",
+    "hotspotGoToScene": "Go to scene",
+    "hotspotCurrentScene": "Current scene",
+    "hotspotScene": "Scene: {name}",
+    "hotspotTypeScene": "Navigation",
+    "hotspotTypeResource": "Information"
   },
   "admin": {
     "title": "Admin",
@@ -108,7 +124,6 @@
     "uploadsPath": "Path",
     "uploadsPreviewBadge": "Preview",
     "refresh": "Refresh",
-    "preview": "Preview",
     "size": "Size",
     "updated": "Updated",
     "open": "Open",

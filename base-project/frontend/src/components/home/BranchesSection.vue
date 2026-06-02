@@ -55,12 +55,12 @@
         <!-- Mũi tên trái/phải – chỉ hiện trên mobile -->
         <button type="button"
           class="branches-arrow branches-arrow-prev absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 lg:hidden flex items-center justify-center rounded-full bg-[#0c2340]/90 dark:bg-[#1a2332]/95 text-[#e5c65c] border-2 border-[#c9a227]/60 shadow-lg hover:bg-[#0c2340] dark:hover:bg-[#162238] focus:outline-none focus:ring-2 focus:ring-[#c9a227] focus:ring-offset-2 focus:ring-offset-[#f5f0e6] dark:focus:ring-offset-[#1a2332] transition-colors"
-          aria-label="Xem card trước" @click="scrollGallery(-1)">
+          :aria-label="$t('home.galleryPrev')" @click="scrollGallery(-1)">
           <i class="fas fa-chevron-left w-5 h-5" aria-hidden="true"></i>
         </button>
         <button type="button"
           class="branches-arrow branches-arrow-next absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 lg:hidden flex items-center justify-center rounded-full bg-[#0c2340]/90 dark:bg-[#1a2332]/95 text-[#e5c65c] border-2 border-[#c9a227]/60 shadow-lg hover:bg-[#0c2340] dark:hover:bg-[#162238] focus:outline-none focus:ring-2 focus:ring-[#c9a227] focus:ring-offset-2 focus:ring-offset-[#f5f0e6] dark:focus:ring-offset-[#1a2332] transition-colors"
-          aria-label="Xem card sau" @click="scrollGallery(1)">
+          :aria-label="$t('home.galleryNext')" @click="scrollGallery(1)">
           <i class="fas fa-chevron-right w-5 h-5" aria-hidden="true"></i>
         </button>
 
@@ -127,22 +127,26 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
-import { useSettings } from '@/composables/useSettings';
+import { useSettings, DEFAULT_HISTORY_FULL_TEXT_EN } from '@/composables/useSettings';
 
 const props = defineProps({
   portalUrl: { type: String, default: 'https://www.hvnh.edu.vn/' },
 });
 
-const { t: $t } = useI18n();
+const { t: $t, locale } = useI18n();
 const { settings, ensureLoaded, defaultSettings } = useSettings();
 
 ensureLoaded();
 
 const showHistoryDialog = ref(false);
-const defaultHistoryText = () => defaultSettings().content?.historyFullText || '';
-/** Nội dung lịch sử: ưu tiên từ admin settings, fallback về default trong useSettings */
-const historyFullText = computed(() => (settings.value?.content?.historyFullText?.trim() || defaultHistoryText()));
-const historyIntroText = computed(() => (settings.value?.content?.historyFullText?.trim() || defaultHistoryText()));
+const defaultHistoryTextVi = () => defaultSettings().content?.historyFullText || '';
+
+/** Chọn nội dung lịch sử theo locale: VI dùng settings/default VI, EN dùng bản dịch tiếng Anh */
+const historyFullText = computed(() => {
+  if (locale.value !== 'vi') return DEFAULT_HISTORY_FULL_TEXT_EN;
+  return settings.value?.content?.historyFullText?.trim() || defaultHistoryTextVi();
+});
+const historyIntroText = computed(() => historyFullText.value);
 
 const galleryEl = ref(null);
 const AUTO_PLAY_INTERVAL_MS = 4000;

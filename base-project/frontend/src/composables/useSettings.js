@@ -6,6 +6,57 @@ import { ref, readonly } from 'vue';
 
 const STORAGE_KEY = 'app-settings';
 
+/** Default English history text used when locale is not 'vi'. */
+export const DEFAULT_HISTORY_FULL_TEXT_EN = `Period 1961–1975:
+
+The Advanced Banking Professional School was established under Government Decision No. 3072-VG dated September 13, 1961, with the primary mission of training high-school graduates to become mid-level banking officers, upgrading elementary and intermediate professional staff to the Advanced Banking Professional level, and providing part-time university-level training for banking personnel.
+
+Period 1976–1992:
+
+The Director-General of the State Bank of Vietnam signed Decision No. 1229/NH-TCCB dated December 16, 1976, establishing Branch II of the Advanced Banking Professional School in Ho Chi Minh City to provide in-service and part-time training for banking staff in the southern provinces.
+
+On October 18, 1978, the Prime Minister signed Decision No. 264/CP, authorising the State Bank of Vietnam to open a college-level programme within the Advanced Banking Professional School from the 1978–1979 academic year, to train practical banking graduates for national development.
+
+On May 3, 1980, the Prime Minister signed Decision No. 149/TTg, permitting the State Bank of Vietnam to open a Banking Professional University class in Ho Chi Minh City for training banking staff in the southern provinces.
+
+Period 1993–1997:
+
+The Banking Training and Research Center was established under Government Decision No. 112-TTg dated March 23, 1993, by reorganising the Monetary-Credit Institute, the Hanoi and Ho Chi Minh City Advanced Banking Professional Schools, and Banking Secondary Schools I through IV.
+
+On March 8, 1996, the Prime Minister signed Decision No. 143-TTg, assigning postgraduate training responsibilities to the Banking Science Institute (State Bank of Vietnam).
+
+Period 1998 to present:
+
+The Banking Academy of Vietnam (BAV) was established under Government Decision No. 30/1998/QĐ-TTg dated February 9, 1998, by reorganising the Banking Training and Research Center. BAV is a state institution for banking training and research, with responsibilities including: (i) training banking and monetary-credit professionals at vocational, undergraduate, and postgraduate levels; (ii) providing banking professional development and technology training; (iii) conducting scientific research and technology transfer in banking; (iv) pursuing domestic and international cooperation in banking training and research in accordance with national regulations. (The Ho Chi Minh City Branch was later designated as Ho Chi Minh City University of Banking under Decision No. 174/2003/QĐ-TTg dated August 20, 2003.)
+
+On March 24, 1998, the Governor of the State Bank signed Decision No. 107/1998/QĐ-NHNN9 on BAV's Charter of Organisation and Operation, designating it as a public-service entity with legal status, its own accounts and seal, headquartered in Hanoi with branches in Ho Chi Minh City, Phu Yen, Bac Ninh, and Ha Tay.
+
+On January 12, 2004, the Governor signed Decision No. 48/2004/QĐ-NHNN, confirming BAV as a public-service entity headquartered in Hanoi with Bac Ninh and Phu Yen Branches.
+
+On April 29, 2009, the Governor signed Decision No. 1009/QĐ-NHNN defining the functions, duties, and organisational structure of BAV.
+
+On March 16, 2012, the Governor signed Decision No. 433/QĐ-NHNN on the organisational model of BAV, replacing Decision No. 1009/QĐ-NHNN.
+
+On February 26, 2014, the Governor signed Decision No. 327/QĐ-NHNN on the organisational model of BAV to strengthen operations in line with new economic development conditions.
+
+On July 20, 2017, the Governor signed Decision No. 1518/QĐ-NHNN on the organisational structure of BAV to further consolidate operations in the context of international integration.
+
+On May 27, 2020, the Governor signed Decision No. 997/QĐ-NHNN recognising the BAV Council for the 2020–2025 term comprising 17 members, and appointing Assoc. Prof. Dr. Dao Minh Phuc as Chairman.
+
+On December 30, 2021, the Governor signed Decision No. 2090/QĐ-NHNN recognising Dr. Bui Huu Toan as Chairman of the BAV Council for the 2020–2025 term.
+
+Throughout its history, BAV has grown from a specialised banking training institution into a multi-disciplinary university. Faculty quality and professionalism have steadily advanced, and graduates are well-equipped to meet employer and societal demands, affirming BAV's standing as one of Vietnam's leading institutions in economics and finance education. In recent years, BAV has actively expanded international cooperation through faculty and student exchanges and joint programmes with prestigious universities worldwide. Its scientific research, policy advisory, and technology transfer activities have driven educational quality and contributed effectively to the national economy.
+
+In recognition of its outstanding contributions to education and training, BAV has received numerous prestigious honours from the Party and State:
+
+- First, Second, and Third Class Labour Medals; First, Second, and Third Class Independence Medals for the Banking Academy of Vietnam.
+- First and Second Class Labour Medals for Bac Ninh Branch.
+- Second and Third Class Labour Medals for Phu Yen Branch.
+- Second Class Labour Medal for Son Tay Training Facility.
+- 18 Labour Medals of various classes for BAV leaders, managers, and lecturers over the years.
+
+The Lao PDR has also honoured BAV with: the Ixala Order (Independence Medal), First Class, for the Banking Academy; the Ixala Order, First Class, for the Son Tay Facility; and Ixala Orders of various classes for more than 100 BAV leaders, managers, and lecturers over the years.`;
+
 /** Nội dung mặc định "Lịch sử hình thành và phát triển" – dùng khi chưa cấu hình trong Settings. */
 const DEFAULT_HISTORY_FULL_TEXT = `Giai đoạn 1961-1975:
 
@@ -72,8 +123,8 @@ function defaultSettings() {
     branding: {
       logoUrl: '',
       primaryColor: '#2563eb',
-      heroTitle: 'Phòng Truyền Thống Ảo',
-      heroSubtitle: 'Học viện Ngân hàng',
+      heroTitle: '',
+      heroSubtitle: '',
     },
     contact: {
       websiteUrl: 'https://www.hvnh.edu.vn',

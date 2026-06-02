@@ -37,7 +37,7 @@
         <thead class="bg-gray-50 dark:bg-slate-700/50">
           <tr>
             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider w-20">
-              {{ $t("admin.preview") }}
+              {{ $t("admin.uploadsPreviewBadge") }}
             </th>
             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-300 uppercase tracking-wider">
               {{ $t("admin.uploadsPath") }}

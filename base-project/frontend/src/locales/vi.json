@@ -66,7 +66,12 @@
     "branchSonTay": "Cơ sở GDQPAN Sơn Tây",
     "backToTop": "Về đầu trang",
     "historyTitle": "Lịch sử hình thành và phát triển",
-    "readMore": "Xem thêm"
+    "readMore": "Xem thêm",
+    "campusGuideBtn": "Phần mềm chỉ dẫn khuôn viên",
+    "galleryPrev": "Xem card trước",
+    "galleryNext": "Xem card sau",
+    "heroSectionAriaLabel": "Phòng Truyền Thống Ảo & Chỉ dẫn khuôn viên – Học viện Ngân hàng",
+    "logoAlt": "Học viện Ngân hàng"
   },
   "virtualRoom": {
     "title": "Phòng truyền thống ảo",
@@ -84,7 +89,18 @@
     "goToHall": "Về sảnh chính",
     "loadingPanorama": "Đang tải ảnh 360°. File lớn có thể mất vài phút.",
     "resourceGrid": "Grid tài nguyên",
-    "noDescription": "Chưa có mô tả chi tiết."
+    "noDescription": "Chưa có mô tả chi tiết.",
+    "loading": "Đang tải...",
+    "hotspotMenuTitle": "Điểm tham quan",
+    "hotspotMenuToggle": "Danh sách điểm",
+    "hotspotSearchPlaceholder": "Tìm kiếm điểm tham quan...",
+    "hotspotNoResults": "Không tìm thấy điểm nào cho \"{query}\".",
+    "hotspotEmpty": "Phòng này chưa có điểm tham quan.",
+    "hotspotGoToScene": "Đến scene",
+    "hotspotCurrentScene": "Scene hiện tại",
+    "hotspotScene": "Scene: {name}",
+    "hotspotTypeScene": "Điều hướng",
+    "hotspotTypeResource": "Thông tin"
   },
   "admin": {
     "title": "Quản trị",
@@ -108,7 +124,6 @@
     "uploadsPath": "Đường dẫn",
     "uploadsPreviewBadge": "Preview",
     "refresh": "Làm mới",
-    "preview": "Xem trước",
     "size": "Dung lượng",
     "updated": "Cập nhật",
     "open": "Mở",
