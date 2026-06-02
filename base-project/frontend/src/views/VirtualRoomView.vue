@@ -108,6 +108,7 @@
 import { ref, onMounted, watch, computed, toRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getAssetUrl } from "@/api/apiBase.js";
+import { percentToYawPitch } from "@/composables/useMarzipano.js";
 import { dashboardApi } from "@/api/dashboardApi.js";
 import { useMarzipano } from "@/composables/useMarzipano.js";
 import LoadingOverlay from "@/components/common/LoadingOverlay.vue";
@@ -139,8 +140,32 @@ const resourceGridModalVisible = ref(false);
 const selectedGridResource = ref(null);
 const hotspotPanelVisible = ref(false);
 
-function onHotspotMenuNavigate({ sceneIndex }) {
-  switchToScene(sceneIndex);
+/** Tính yaw/pitch từ dữ liệu hotspot (hỗ trợ cả xPercent/yPercent lẫn yaw/pitch trực tiếp). */
+function resolveHotspotPosition(hotspot) {
+  if (!hotspot) return null;
+  if (hotspot.xPercent != null && hotspot.yPercent != null) {
+    const x = Number(hotspot.xPercent);
+    const y = Number(hotspot.yPercent);
+    if (Number.isFinite(x) && Number.isFinite(y)) return percentToYawPitch(x, y);
+  }
+  const yaw = Number(hotspot.yaw);
+  const pitch = Number(hotspot.pitch);
+  if (Number.isFinite(yaw) && Number.isFinite(pitch)) return { yaw, pitch };
+  return null;
+}
+
+function onHotspotMenuNavigate({ hotspot, sceneIndex }) {
+  const pos = hotspot ? resolveHotspotPosition(hotspot) : null;
+  const isSameScene = sceneIndex === currentSceneIndex.value;
+
+  if (!isSameScene) {
+    switchToScene(sceneIndex);
+  }
+
+  if (pos) {
+    // Same scene: pan immediately; different scene: wait for 500ms transition + buffer
+    setTimeout(() => lookAtPosition(pos.yaw, pos.pitch, 700), isSameScene ? 0 : 560);
+  }
 }
 
 function openResource(resource) {
@@ -168,6 +193,7 @@ const {
   switchToScene,
   goBack,
   goToHall,
+  lookAtPosition,
   initializeMarzipano,
   setRoomAndReinit,
 } = useMarzipano(viewerContainerRef, {

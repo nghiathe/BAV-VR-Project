@@ -12,7 +12,7 @@ const GEOMETRY_WIDTH = 8000;
 const MAX_FRAMES = 60;
 
 /** Chuyển xPercent/yPercent (0–100) sang yaw/pitch (radian). */
-function percentToYawPitch(xPercent, yPercent) {
+export function percentToYawPitch(xPercent, yPercent) {
   const x = Number(xPercent);
   const y = Number(yPercent);
   if (Number.isNaN(x) || Number.isNaN(y)) return { yaw: 0, pitch: 0 };
@@ -181,6 +181,36 @@ export function useMarzipano(containerRef, options = {}) {
     return scene;
   }
 
+  /** Smooth pan camera đến yaw/pitch cho scene đang hiển thị. */
+  function lookAtPosition(yaw, pitch, duration = 700) {
+    if (!viewer) return;
+    const scene = viewer.scene();
+    if (!scene) return;
+    const view = scene.view();
+    if (!view) return;
+    const startTime = performance.now();
+    const p0 = view.parameters();
+    const y0 = p0.yaw ?? 0;
+    const p0val = p0.pitch ?? 0;
+    const fov0 = p0.fov;
+    // Lấy đường ngắn nhất quanh vòng tròn (yaw wrap-around)
+    let dy = yaw - y0;
+    if (dy > Math.PI) dy -= 2 * Math.PI;
+    if (dy < -Math.PI) dy += 2 * Math.PI;
+    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+    function step(now) {
+      if (!viewer) return;
+      const t = Math.min((now - startTime) / duration, 1);
+      const e = easeOut(t);
+      const params = { yaw: y0 + dy * e, pitch: p0val + (pitch - p0val) * e };
+      if (fov0 != null) params.fov = fov0;
+      view.setParameters(params);
+      viewer.renderLoop().renderOnNextFrame();
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function switchToScene(index, options = {}) {
     const list = marzipanoScenes.value;
     if (index < 0 || index >= list.length || !viewer) return;
@@ -199,7 +229,7 @@ export function useMarzipano(containerRef, options = {}) {
       }
     }
     if (scene) {
-      viewer.switchScene(scene, { transitionDuration: 500 }, () => {});
+      viewer.switchScene(scene, { transitionDuration: 500 });
       currentSceneIndex.value = index;
       // Preload scene kế tiếp và scene link từ hotspot để chuyển cảnh mượt
       if (room.value) preloadNextLikelyScenes(room.value, index, getAssetUrlOption);
@@ -375,6 +405,7 @@ export function useMarzipano(containerRef, options = {}) {
     switchToScene,
     goBack,
     goToHall,
+    lookAtPosition,
     initializeMarzipano,
     setRoomAndReinit,
     load,

@@ -100,7 +100,8 @@
     "hotspotCurrentScene": "Current scene",
     "hotspotScene": "Scene: {name}",
     "hotspotTypeScene": "Navigation",
-    "hotspotTypeResource": "Information"
+    "hotspotTypeResource": "Information",
+    "sceneNoHotspots": "No hotspots"
   },
   "admin": {
     "title": "Admin",

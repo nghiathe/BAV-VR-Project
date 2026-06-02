@@ -100,7 +100,8 @@
     "hotspotCurrentScene": "Scene hiện tại",
     "hotspotScene": "Scene: {name}",
     "hotspotTypeScene": "Điều hướng",
-    "hotspotTypeResource": "Thông tin"
+    "hotspotTypeResource": "Thông tin",
+    "sceneNoHotspots": "Không có hotspot"
   },
   "admin": {
     "title": "Quản trị",
