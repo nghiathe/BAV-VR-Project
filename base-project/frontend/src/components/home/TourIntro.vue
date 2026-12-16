@@ -2,9 +2,9 @@
   <Teleport to="body">
     <div class="tour-intro" :class="{ 'tour-intro--leaving': leaving }" role="dialog" aria-modal="true"
       :aria-label="$t('home.introAriaLabel')">
-      <video ref="videoRef" class="tour-intro-video" :src="videoSrc" :poster="POSTER" muted loop playsinline
+      <video ref="videoRef" class="tour-intro-video" :src="videoSrc" :poster="POSTER" autoplay muted loop playsinline
         preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1" @playing="started = true"
-        @timeupdate="onTimeUpdate" @error="reveal" />
+        @canplay="playVideo" @timeupdate="onTimeUpdate" @error="reveal" />
       <div class="tour-intro-shade" aria-hidden="true" />
 
       <button v-if="!hotspotVisible" type="button" class="tour-intro-skip" :disabled="!roomId" @click="enter">
@@ -76,6 +76,17 @@ function onTimeUpdate() {
   if (videoRef.value?.currentTime >= REVEAL_AT_S) reveal();
 }
 
+/** Luôn tự phát: người dùng đã chủ động bấm "Bắt đầu tham quan", kể cả khi máy tắt hiệu ứng chuyển động. */
+function playVideo() {
+  const video = videoRef.value;
+  if (!video || !video.paused || leaving.value) return;
+  video.muted = true;
+  // Trình duyệt chặn autoplay (vd iOS tiết kiệm pin): giữ ảnh poster và hiện hotspot
+  video.play()?.catch((e) => {
+    if (e?.name === 'NotAllowedError') reveal();
+  });
+}
+
 function enter() {
   if (!props.roomId || leaving.value) return;
   leaving.value = true;
@@ -105,16 +116,7 @@ onMounted(() => {
   document.getElementById('app')?.setAttribute('inert', '');
   window.addEventListener('keydown', onKeydown);
 
-  if (reducedMotion) {
-    reveal();
-    return;
-  }
-  const video = videoRef.value;
-  video.muted = true;
-  // Trình duyệt chặn autoplay (vd iOS tiết kiệm pin): giữ ảnh poster và hiện hotspot
-  video.play()?.catch((e) => {
-    if (e?.name === 'NotAllowedError') reveal();
-  });
+  playVideo();
   timers.push(setTimeout(() => { if (!started.value) reveal(); }, START_TIMEOUT_MS));
   timers.push(setTimeout(reveal, MAX_WAIT_MS));
 });
