@@ -90,12 +90,15 @@
         <span class="text-lg leading-none" aria-hidden="true">↑</span>
       </button>
     </Transition>
+
+    <!-- Video intro sau khi bấm "Bắt đầu tham quan"; hotspot trong video dẫn vào scene đầu tiên -->
+    <TourIntro v-if="showIntro" :room-id="defaultRoomId" @enter="goToFirstScene" @close="closeIntro" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useI18n } from 'vue-i18n';
@@ -106,8 +109,10 @@ import { dashboardApi } from '@/api/dashboardApi.js';
 import { scheduleWhenIdle, preloadSceneImagesForRoom } from '@/composables/usePreloadSceneImages.js';
 import HeroSection from '@/components/home/HeroSection.vue';
 import BranchesSection from '@/components/home/BranchesSection.vue';
+import TourIntro from '@/components/home/TourIntro.vue';
 import AppFooter from '@/components/common/AppFooter.vue';
 
+const route = useRoute();
 const router = useRouter();
 const { t: $t, locale } = useI18n();
 const { isDark, setTheme } = useTheme();
@@ -141,9 +146,24 @@ const showBackToTop = ref(false);
 
 const portalUrl = 'https://www.hvnh.edu.vn/';
 
+// Intro gắn với ?intro=1 để nút Back của trình duyệt đóng intro thay vì rời trang
+const showIntro = computed(
+  () => route.name === 'Home' && route.query.intro === '1' && (loading.value || !!defaultRoomId.value)
+);
+
 function enterVirtualRoom() {
   if (!defaultRoomId.value || loading.value) return;
-  router.push({ name: 'VirtualRoom', params: { id: String(defaultRoomId.value) } });
+  router.push({ name: 'Home', query: { intro: '1' } });
+}
+
+// replace: Back từ phòng 360° về thẳng trang chủ, không chiếu lại intro
+function goToFirstScene() {
+  if (!defaultRoomId.value) return;
+  router.replace({ name: 'VirtualRoom', params: { id: String(defaultRoomId.value) } });
+}
+
+function closeIntro() {
+  router.replace({ name: 'Home' });
 }
 
 function scrollToTop() {
