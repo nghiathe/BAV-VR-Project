@@ -13,6 +13,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
+import { Throttle } from "@nestjs/throttler";
 import {
   ApiBody,
   ApiConsumes,
@@ -40,6 +41,11 @@ import { UpdateResourceDto } from "./dto/update-resource.dto";
 
 const AdminGuards = () => UseGuards(JwtAuthGuard, RolesGuard);
 const AdminRoles = () => Roles("ADMIN");
+/**
+ * Giới hạn riêng cho API xem tour. App đứng sau reverse proxy nên mọi khách bị tính chung một IP;
+ * mức mặc định 100 lượt/phút không đủ khi nhiều người xem cùng lúc.
+ */
+const PublicReadLimit = () => Throttle({ default: { ttl: 60000, limit: 3000 } });
 
 @ApiTags("Virtual Rooms")
 @Controller("virtual-rooms")
@@ -48,6 +54,7 @@ export class VirtualRoomController {
 
   @Get()
   @Public()
+  @PublicReadLimit()
   @ApiOperation({ summary: "List virtual rooms (published only)" })
   @ApiResponse({ status: 200 })
   async list() {
@@ -305,6 +312,7 @@ export class VirtualRoomController {
 
   @Get(":id")
   @Public()
+  @PublicReadLimit()
   @ApiOperation({ summary: "Get virtual room by id with scenes and hotspots" })
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404 })
