@@ -110,10 +110,9 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 text-center md:text-left">
             {{ $t('footer.copyright') }}
           </p>
-          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span class="hidden md:inline">Powered by</span>
-            <span class="font-semibold text-blue-600 dark:text-blue-400">Chiltecko</span>
-          </div>
+          <p class="text-xs font-semibold text-blue-600 dark:text-blue-400 text-center md:text-right">
+            {{ $t('footer.developedBy') }}
+          </p>
         </div>
       </div>
     </div>

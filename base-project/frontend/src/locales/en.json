@@ -277,7 +277,8 @@
     "portal": "Portal",
     "locationTitle": "Location",
     "address": "12 Chua Boc, Quang Trung, Dong Da, Hanoi",
-    "copyright": "© Banking Academy of Vietnam. All rights reserved."
+    "copyright": "© Banking Academy of Vietnam. All rights reserved.",
+    "developedBy": "Faculty of Information Technology and Digital Economy - Banking Academy of Vietnam"
   },
   "settings": {
     "pageTitle": "Settings",

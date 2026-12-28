@@ -106,7 +106,7 @@ import i18n from '@/i18n';
 import { useTheme } from '@/composables/useTheme';
 import { virtualRoomApi } from '@/api/virtualRoomApi.js';
 import { dashboardApi } from '@/api/dashboardApi.js';
-import { scheduleWhenIdle, preloadSceneImagesForRoom } from '@/composables/usePreloadSceneImages.js';
+import { scheduleWhenIdle, preloadFirstScene } from '@/composables/usePreloadSceneImages.js';
 import HeroSection from '@/components/home/HeroSection.vue';
 import BranchesSection from '@/components/home/BranchesSection.vue';
 import TourIntro from '@/components/home/TourIntro.vue';
@@ -181,14 +181,9 @@ onMounted(async () => {
     const mainRoom = list.find((r) => r.isMain);
     const fallback = list.length > 0 ? list[0] : null;
     defaultRoomId.value = mainRoom?.id ?? fallback?.id ?? null;
-    // Preload có chọn lọc (scene đầu full + preview các scene còn lại) khi browser rảnh
+    // Tải trước scene đầu tiên (preview + 4K) khi browser rảnh
     if (defaultRoomId.value) {
-      scheduleWhenIdle(() => {
-        preloadSceneImagesForRoom(defaultRoomId.value, {
-          firstSceneFull: true,
-          otherScenesPreviewOnly: true,
-        });
-      });
+      scheduleWhenIdle(() => preloadFirstScene(defaultRoomId.value));
     }
   } catch (e) {
     loadError.value = e?.message || 'Failed to load.';

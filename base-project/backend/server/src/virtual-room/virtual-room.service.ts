@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import { PrismaService } from '../prisma/prisma.service';
+import { PanoramaVariantsService } from './panorama-variants.service';
 import type { ResourceType } from '../../generated/prisma';
 import type { CreateVirtualRoomDto } from './dto/create-virtual-room.dto';
 import type { UpdateVirtualRoomDto } from './dto/update-virtual-room.dto';
@@ -14,7 +15,10 @@ import type { UpdateResourceDto } from './dto/update-resource.dto';
 
 @Injectable()
 export class VirtualRoomService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly panoramaVariants: PanoramaVariantsService,
+  ) {}
 
   async findAll() {
     const items = await this.prisma.virtualRoom.findMany({
@@ -115,7 +119,29 @@ export class VirtualRoomService {
         return { ...h, resource: { ...rest, gridItems } };
       }),
     }));
-    return { ...room, scenes: scenesWithGrid };
+    // Kèm bản ảnh tối ưu của từng scene và scene đích (để frontend tải trước điểm kế tiếp)
+    const imageUrls = new Set<string>();
+    for (const s of scenesWithGrid) {
+      imageUrls.add(s.imageUrl);
+      for (const h of s.hotspots) if (h.targetScene) imageUrls.add(h.targetScene.imageUrl);
+    }
+    const variants = new Map(
+      await Promise.all(
+        Array.from(imageUrls, async (url) => [url, await this.panoramaVariants.getVariants(url)] as const),
+      ),
+    );
+    return {
+      ...room,
+      scenes: scenesWithGrid.map((s) => ({
+        ...s,
+        imageVariants: variants.get(s.imageUrl) ?? [],
+        hotspots: s.hotspots.map((h) =>
+          h.targetScene
+            ? { ...h, targetScene: { ...h.targetScene, imageVariants: variants.get(h.targetScene.imageUrl) ?? [] } }
+            : h,
+        ),
+      })),
+    };
   }
 
   async createRoom(dto: CreateVirtualRoomDto) {
@@ -163,6 +189,7 @@ export class VirtualRoomService {
   }
 
   async createScene(dto: CreateSceneDto) {
+    void this.panoramaVariants.enqueue(dto.imageUrl);
     return this.prisma.scene.create({
       data: {
         virtualRoomId: dto.virtualRoomId,
@@ -179,6 +206,7 @@ export class VirtualRoomService {
   async updateScene(id: string, dto: UpdateSceneDto) {
     const scene = await this.prisma.scene.findUnique({ where: { id } });
     if (!scene) throw new NotFoundException('Scene not found');
+    if (dto.imageUrl !== undefined) void this.panoramaVariants.enqueue(dto.imageUrl);
     return this.prisma.scene.update({
       where: { id },
       data: {

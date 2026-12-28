@@ -2,13 +2,23 @@
  * Composable: Marzipano viewer + scenes + hotspots từ dữ liệu API (Virtual Room).
  * Chuẩn hóa loadScene và hotspot: dùng room từ virtualRoomApi, scene.imageUrl, hotspot xPercent/yPercent hoặc yaw/pitch, targetScene, resource.
  */
-import { ref, watch, nextTick, onUnmounted, unref } from "vue";
-import { virtualRoomApi } from "@/api/virtualRoomApi.js";
+import { ref, shallowRef, watch, nextTick, onUnmounted, unref } from "vue";
 import { getAssetUrl } from "@/api/apiBase.js";
 import { useTooltipStore } from "@/store/tooltipStore.js";
-import { preloadNextLikelyScenes } from "@/composables/usePreloadSceneImages.js";
+import {
+  getRoomCached,
+  getScenePreviewUrl,
+  isConstrainedNetwork,
+  preloadNeighborImages,
+  preloadNeighborPreviews,
+  waitForScenePreview,
+} from "@/composables/usePreloadSceneImages.js";
 
 const GEOMETRY_WIDTH = 8000;
+const PREVIEW_WIDTH = 1024;
+const TRANSITION_MS = 500;
+/** Thời gian tối đa giữ điểm cũ để đợi preview của điểm mới. */
+const PREVIEW_WAIT_MS = 1500;
 const MAX_FRAMES = 60;
 
 /** Chuyển xPercent/yPercent (0–100) sang yaw/pitch (radian). */
@@ -92,10 +102,11 @@ export function useMarzipano(containerRef, options = {}) {
   const room = ref(null);
   const loading = ref(true);
   const loadError = ref(null);
-  /** True sau khi initViewer; ẩn sau vài giây (Marzipano không expose event "ảnh đã load"). Dùng để hiển thị "Đang tải ảnh 360°". */
+  /** True khi điểm đang xem chưa có ảnh nét. Dùng để hiển thị "Đang tải ảnh 360°". */
   const panoramaLoadingHint = ref(false);
   const currentSceneIndex = ref(0);
-  const marzipanoScenes = ref([]);
+  /** shallowRef: Marzipano so sánh scene theo tham chiếu nên không được bọc reactive. */
+  const marzipanoScenes = shallowRef([]);
   /** Stack of scene indices for "Back to previous" (push when navigating via hotspot SCENE). */
   const sceneStack = ref([]);
 
@@ -103,8 +114,77 @@ export function useMarzipano(containerRef, options = {}) {
 
   let viewer = null;
   let panoramaHintTimer = null;
+  let loadToken = 0;
   let Marzipano = null;
   let resizeObserver = null;
+
+  function hidePanoramaHint() {
+    clearTimeout(panoramaHintTimer);
+    panoramaHintTimer = null;
+    panoramaLoadingHint.value = false;
+  }
+
+  function showPanoramaHint() {
+    clearTimeout(panoramaHintTimer);
+    panoramaLoadingHint.value = true;
+    // Chặn trên: ảnh lỗi thì thông báo cũng không treo mãi
+    panoramaHintTimer = setTimeout(hidePanoramaHint, PANORAMA_HINT_DURATION_MS);
+  }
+
+  /** Các lớp ảnh của scene từ nhẹ đến nét: preview -> 4K -> 8K (hoặc ảnh gốc nếu chưa có bản tối ưu). */
+  function getImageLevels(sceneData) {
+    const levels = [];
+    const previewUrl = getScenePreviewUrl(sceneData, getAssetUrlOption);
+    if (previewUrl) levels.push({ width: PREVIEW_WIDTH, url: previewUrl });
+
+    const variants = sceneData.imageVariants ?? [];
+    if (!variants.length) {
+      levels.push({ width: GEOMETRY_WIDTH, url: getAssetUrlOption(sceneData.imageUrl || "") });
+      return levels;
+    }
+    const lowEnd = isConstrainedNetwork() || (navigator.deviceMemory ?? 8) <= 2;
+    const maxWidth = lowEnd ? variants[0].width : viewer.stage().maxTextureSize();
+    const usable = variants.filter((v) => v.width <= maxWidth);
+    for (const v of usable.length ? usable : variants.slice(0, 1)) {
+      levels.push({ width: v.width, url: getAssetUrlOption(v.url) });
+    }
+    return levels;
+  }
+
+  /** Nâng dần độ nét: lớp hiện tại tải xong mới tải lớp kế tiếp. */
+  function loadProgressively(scene, levelCount, sceneData) {
+    const layer = scene.layer();
+    const hasPreview = levelCount > 1 && !!getScenePreviewUrl(sceneData, getAssetUrlOption);
+    const firstSharp = hasPreview ? 1 : 0;
+    let level = firstSharp;
+    layer.setFixedLevel(level);
+
+    const onRender = (stable) => {
+      if (!stable) return;
+      layer.removeEventListener("renderComplete", onRender);
+      // Ra khỏi vòng render của Marzipano rồi mới đổi lớp
+      setTimeout(() => {
+        if (!viewer || !viewer.listScenes().includes(scene)) return;
+        const isCurrent = viewer.scene() === scene;
+        if (level === firstSharp && isCurrent) hidePanoramaHint();
+        if (level < levelCount - 1) {
+          level += 1;
+          layer.setFixedLevel(level);
+          layer.addEventListener("renderComplete", onRender);
+        } else if (isCurrent) {
+          const currentRoom = room.value;
+          const index = currentRoom.scenes.indexOf(sceneData);
+          preloadNeighborImages(
+            currentRoom,
+            index,
+            () => !!viewer && viewer.scene() === scene,
+            getAssetUrlOption
+          );
+        }
+      }, 0);
+    };
+    layer.addEventListener("renderComplete", onRender);
+  }
 
   /** Tạo một Marzipano scene tại index (dùng cho lazy load: chỉ tạo khi chuyển tới scene đó). */
   function createSceneAtIndex(index) {
@@ -115,9 +195,9 @@ export function useMarzipano(containerRef, options = {}) {
     const EquirectGeometry = Marzipano.EquirectGeometry;
     const RectilinearView = Marzipano.RectilinearView;
     const limiter = RectilinearView.limit.traditional(GEOMETRY_WIDTH, Math.PI / 2);
-    const imageUrl = getAssetUrlOption(sceneData.imageUrl || "");
-    const source = ImageUrlSource.fromString(imageUrl);
-    const geometry = new EquirectGeometry([{ width: GEOMETRY_WIDTH }]);
+    const levels = getImageLevels(sceneData);
+    const source = new ImageUrlSource((tile) => ({ url: levels[tile.z].url }));
+    const geometry = new EquirectGeometry(levels.map(({ width }) => ({ width })));
     const deg = Math.PI / 180;
     const initialYaw   = (sceneData.initialYaw   ?? 0)  * deg;
     const initialPitch = (sceneData.initialPitch  ?? 0)  * deg;
@@ -129,6 +209,7 @@ export function useMarzipano(containerRef, options = {}) {
       view,
       pinFirstLevel: true,
     });
+    loadProgressively(scene, levels.length, sceneData);
     const container = scene.hotspotContainer();
     const hotspots = sceneData.hotspots || [];
     for (const h of hotspots) {
@@ -229,10 +310,9 @@ export function useMarzipano(containerRef, options = {}) {
       }
     }
     if (scene) {
-      viewer.switchScene(scene, { transitionDuration: 500 });
+      viewer.switchScene(scene, { transitionDuration: TRANSITION_MS });
       currentSceneIndex.value = index;
-      // Preload scene kế tiếp và scene link từ hotspot để chuyển cảnh mượt
-      if (room.value) preloadNextLikelyScenes(room.value, index, getAssetUrlOption);
+      if (room.value) preloadNeighborPreviews(room.value, index, getAssetUrlOption);
     }
   }
 
@@ -253,35 +333,31 @@ export function useMarzipano(containerRef, options = {}) {
     if (!Marzipano || !viewer) return;
 
     tooltipStore.hideTooltip();
-    viewer.destroyAllScenes();
-    marzipanoScenes.value = [];
-    if (panoramaHintTimer) {
-      clearTimeout(panoramaHintTimer);
-      panoramaHintTimer = null;
-    }
-    panoramaLoadingHint.value = true;
-    panoramaHintTimer = setTimeout(() => {
-      panoramaLoadingHint.value = false;
-      panoramaHintTimer = null;
-    }, PANORAMA_HINT_DURATION_MS);
+    showPanoramaHint();
+    // Giữ scene cũ trên màn hình cho tới khi chuyển cảnh xong rồi mới huỷ
+    const oldScenes = viewer.listScenes();
+    const destroyOldScenes = () => {
+      if (!viewer) return;
+      for (const s of oldScenes) {
+        if (viewer.listScenes().includes(s)) viewer.destroyScene(s);
+      }
+    };
 
     const scenes = room.value.scenes;
     const sceneList = Array.from({ length: scenes.length }, () => null);
     const scene0 = createSceneAtIndex(0);
     if (scene0) {
       sceneList[0] = scene0;
-      scene0.switchTo();
+      scene0.switchTo({ transitionDuration: oldScenes.length ? TRANSITION_MS : 0 }, destroyOldScenes);
     }
     marzipanoScenes.value = sceneList;
     currentSceneIndex.value = 0;
     sceneStack.value = [];
-    // Sau khi scene đầu ổn định, preload scene kế tiếp và các scene link từ hotspot
-    setTimeout(() => {
-      if (room.value) preloadNextLikelyScenes(room.value, 0, getAssetUrlOption);
-    }, 2500);
+    preloadNeighborPreviews(room.value, 0, getAssetUrlOption);
   }
 
   async function load() {
+    const token = ++loadToken;
     const initialRoom = unref(initialRoomOption);
     const roomId = unref(roomIdOption);
 
@@ -308,10 +384,18 @@ export function useMarzipano(containerRef, options = {}) {
       return;
     }
 
-    loading.value = true;
+    // Đang ở một điểm khác: giữ nguyên cảnh cũ, không phủ màn hình chờ
+    const switching = !!viewer?.scene() && !!room.value?.scenes?.length;
+    if (switching) showPanoramaHint();
+    else loading.value = true;
     loadError.value = null;
     try {
-      const data = await virtualRoomApi.getRoomById(roomId);
+      const data = await getRoomCached(roomId);
+      if (token !== loadToken) return;
+      if (data?.scenes?.length) {
+        await waitForScenePreview(data.scenes[0], PREVIEW_WAIT_MS, getAssetUrlOption);
+        if (token !== loadToken) return;
+      }
       room.value = data;
       if (data?.scenes?.length) {
         await nextTick();
@@ -326,10 +410,12 @@ export function useMarzipano(containerRef, options = {}) {
         });
       }
     } catch (e) {
+      if (token !== loadToken) return;
+      hidePanoramaHint();
       loadError.value = e?.message || "Failed to load room.";
       room.value = null;
     } finally {
-      loading.value = false;
+      if (token === loadToken) loading.value = false;
     }
   }
 
@@ -379,10 +465,8 @@ export function useMarzipano(containerRef, options = {}) {
   );
 
   onUnmounted(() => {
-    if (panoramaHintTimer) {
-      clearTimeout(panoramaHintTimer);
-      panoramaHintTimer = null;
-    }
+    loadToken += 1;
+    hidePanoramaHint();
     if (resizeObserver && containerRef?.value) {
       resizeObserver.disconnect();
       resizeObserver = null;
